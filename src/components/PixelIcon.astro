@@ -1,0 +1,106 @@
+---
+/**
+ * 像素图标：12×12 的网格上用矩形拼出来的图标，和 favicon / logo 同一套画法。
+ * 全部用 currentColor，所以跟随文字颜色与主题。
+ */
+interface Props {
+  name: 'posts' | 'admin' | 'menu' | 'search' | 'github' | 'email' | 'rss';
+  size?: number;
+}
+
+const { name, size = 16 } = Astro.props;
+
+type Box = [number, number, number, number];
+
+const ICONS: Record<Props['name'], Box[]> = {
+  // 文章：三条目录行
+  posts: [
+    [2, 3, 1, 1],
+    [2, 6, 1, 1],
+    [2, 9, 1, 1],
+    [4, 3, 6, 1],
+    [4, 6, 6, 1],
+    [4, 9, 6, 1],
+  ],
+  // 后台：推子
+  admin: [
+    [2, 3, 8, 1],
+    [2, 6, 8, 1],
+    [2, 9, 8, 1],
+    [5, 2, 2, 3],
+    [3, 5, 2, 3],
+    [7, 8, 2, 3],
+  ],
+  // 菜单：三条横杠
+  menu: [
+    [2, 3, 8, 2],
+    [2, 6, 8, 2],
+    [2, 9, 8, 2],
+  ],
+  // GitHub：</>
+  github: [
+    [3, 4, 1, 1],
+    [2, 5, 1, 2],
+    [3, 7, 1, 1],
+    [8, 4, 1, 1],
+    [9, 5, 1, 2],
+    [8, 7, 1, 1],
+    [6, 3, 1, 2],
+    [5, 5, 1, 2],
+    [4, 7, 1, 2],
+  ],
+  // Email：信封
+  email: [
+    [2, 3, 8, 1],
+    [2, 9, 8, 1],
+    [2, 4, 1, 5],
+    [9, 4, 1, 5],
+    [3, 4, 1, 1],
+    [4, 5, 1, 1],
+    [5, 6, 1, 1],
+    [6, 5, 1, 1],
+    [7, 4, 1, 1],
+  ],
+  // RSS：点 + 两道阶梯弧
+  rss: [
+    [2, 8, 2, 2],
+    [4, 6, 1, 3],
+    [5, 6, 1, 1],
+    [6, 4, 1, 4],
+    [7, 4, 1, 1],
+    [8, 3, 1, 4],
+  ],
+  // 搜索：放大镜（6×6 圆环 + 两级斜柄）
+  search: [
+    [3, 2, 4, 1],
+    [2, 3, 1, 3],
+    [7, 3, 1, 3],
+    [3, 6, 4, 1],
+    [7, 7, 2, 1],
+    [8, 8, 2, 1],
+    [9, 9, 2, 1],
+  ],
+};
+
+const boxes = ICONS[name];
+---
+
+<svg
+  class="pixel-icon"
+  viewBox="0 0 12 12"
+  width={size}
+  height={size}
+  fill="currentColor"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+  focusable="false"
+>
+  {boxes.map(([x, y, w, h]) => <rect x={x} y={y} width={w} height={h}></rect>)}
+</svg>
+
+<style>
+  .pixel-icon {
+    display: block;
+    flex: none;
+  }
+</style>

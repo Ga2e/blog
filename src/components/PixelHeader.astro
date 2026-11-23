@@ -1,0 +1,467 @@
+---
+import ThemeToggle from '../components/ThemeToggle.tsx';
+import PixelIcon from '../components/PixelIcon.astro';
+import BrandWordmark from '../components/BrandWordmark.astro';
+import { site } from '../data/site';
+---
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="/" aria-label={`Ga2e · ${site.name} 首页`}>
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
+          <path
+            d="M1 1h10v2H1zM1 3h2v6H1zM6 6h5v2H6zM9 8h2v1H9zM1 9h10v2H1zM8 4h1v1H8z"
+          ></path>
+        </svg>
+      </span>
+      <BrandWordmark />
+    </a>
+
+    <div class="site-header__actions">
+      <button
+        class="icon-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="search-panel"
+        aria-label="搜索文章"
+        title="搜索"
+        data-search-btn
+      >
+        <PixelIcon name="search" size={18} />
+      </button>
+
+      <ThemeToggle client:load />
+
+      <button
+        class="menu-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-label="菜单"
+        data-menu-btn
+      >
+        <PixelIcon name="menu" size={18} />
+      </button>
+    </div>
+  </div>
+  <div class="search-panel" id="search-panel" data-search-panel hidden>
+    <div class="wrap search-panel__inner">
+      <span class="search-panel__lens" aria-hidden="true">
+        <PixelIcon name="search" size={16} />
+      </span>
+      <input
+        class="search-panel__input"
+        type="search"
+        inputmode="search"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="搜索标题 / 描述 / 标签"
+        aria-label="搜索文章"
+        data-search-input
+      />
+      <span class="search-panel__count" data-search-count aria-live="polite"></span>
+      <button class="search-panel__close" type="button" aria-label="关闭搜索" data-search-close>
+        ESC
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
+    <nav class="mobile-menu__nav" aria-label="移动端导航">
+      {
+        site.nav.map((item) =>
+          'soon' in item && item.soon ? (
+            <span
+              class="mobile-menu__link mobile-menu__link--soon"
+              aria-disabled="true"
+              title={`${item.label} · Phase 3`}
+            >
+              <span class="mobile-menu__label">
+                <PixelIcon name={item.icon} size={16} />
+                {item.label}
+              </span>
+            </span>
+          ) : (
+            <a class="mobile-menu__link" href={item.href} data-menu-link>
+              <span class="mobile-menu__label">
+                <PixelIcon name={item.icon} size={16} />
+                {item.label}
+              </span>
+            </a>
+          ),
+        )
+      }
+    </nav>
+  </div>
+</header>
+
+<script>
+  const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-btn]');
+  const menuPanel = document.querySelector<HTMLElement>('[data-mobile-menu]');
+  const searchBtn = document.querySelector<HTMLButtonElement>('[data-search-btn]');
+  const searchPanel = document.querySelector<HTMLElement>('[data-search-panel]');
+  const searchInput = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const searchCount = document.querySelector<HTMLElement>('[data-search-count]');
+  const searchEmpty = document.querySelector<HTMLElement>('[data-search-empty]');
+  const searchClose = document.querySelector<HTMLElement>('[data-search-close]');
+  const postList = document.querySelector<HTMLElement>('.post-list');
+  // 只有带索引的文章行能被搜到；「还没写完」那一行不参与
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('.post-row[data-search]'));
+
+  const setMenu = (open: boolean) => {
+    if (!menuBtn || !menuPanel) return;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuPanel.hidden = !open;
+    document.documentElement.classList.toggle('menu-open', open);
+  };
+
+  const setSearch = (open: boolean) => {
+    if (!searchBtn || !searchPanel) return;
+    searchBtn.setAttribute('aria-expanded', String(open));
+    searchPanel.hidden = !open;
+
+    if (open) {
+      setMenu(false);
+      searchInput?.focus();
+      searchInput?.select();
+    }
+  };
+
+  /* ---------- 过滤：标题 / 描述 / 标签 / 日期 拼成一行小写索引 ---------- */
+
+  const filterRows = (query: string) => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let hits = 0;
+
+    for (const row of rows) {
+      const hit = terms.every((term) => (row.dataset.search ?? '').includes(term));
+      row.hidden = !hit;
+      if (hit) {
+        hits += 1;
+        // 被过滤出来的行可能还没进过视口，补上入场的终态，免得停在透明
+        row.classList.add('is-in');
+      }
+    }
+
+    postList?.classList.toggle('is-filtering', terms.length > 0);
+    if (searchCount) searchCount.textContent = terms.length ? `${hits} / ${rows.length}` : '';
+    if (searchEmpty) searchEmpty.hidden = !(terms.length > 0 && hits === 0);
+  };
+
+  let jumped = false;
+
+  // 收起时一并复位：搜索是一次性的，不留一个还在过滤的列表
+  const resetSearch = () => {
+    if (searchInput) searchInput.value = '';
+    filterRows('');
+    jumped = false;
+    setSearch(false);
+  };
+
+  if (searchBtn && searchPanel && rows.length) {
+    const input = searchInput;
+
+    searchBtn.addEventListener('click', () => {
+      if (searchBtn.getAttribute('aria-expanded') === 'true') resetSearch();
+      else setSearch(true);
+    });
+
+    if (input) {
+      input.addEventListener('input', () => {
+        const query = input.value;
+        filterRows(query);
+
+        // 第一次打出字就把文章列表带到眼前：面板是浮层，下面的结果会停在首屏外
+        if (!jumped && query.trim()) {
+          jumped = true;
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          document.getElementById('posts')?.scrollIntoView({
+            behavior: reduce ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+      });
+
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') event.preventDefault();
+      });
+    }
+
+    searchClose?.addEventListener('click', () => {
+      resetSearch();
+      searchBtn.focus();
+    });
+
+    // 点面板外面的任何地方都收起并复位
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target || searchPanel.hidden) return;
+      if (target.closest('[data-search-panel]') || target.closest('[data-search-btn]')) return;
+      resetSearch();
+    });
+  } else if (searchBtn) {
+    // 这一页没有可搜的内容（比如将来的详情页），别留一个按了没反应的按钮
+    searchBtn.hidden = true;
+  }
+
+  if (menuBtn && menuPanel) {
+    menuBtn.addEventListener('click', () => {
+      const open = menuBtn.getAttribute('aria-expanded') !== 'true';
+      // 两个浮层只留一个
+      if (open && searchPanel && !searchPanel.hidden) resetSearch();
+      setMenu(open);
+    });
+
+    menuPanel.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a')) setMenu(false);
+    });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      setMenu(false);
+      if (searchPanel && !searchPanel.hidden) resetSearch();
+      return;
+    }
+
+    // “/” 开搜索，和页内查找的快捷键错开一个键位
+    const target = event.target as HTMLElement | null;
+    const typing = target?.closest('input, textarea, select, [contenteditable="true"]');
+    if (event.key === '/' && !typing && searchBtn && !searchBtn.hidden) {
+      event.preventDefault();
+      setSearch(true);
+    }
+  });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--surface);
+    border-bottom: var(--px) solid var(--line);
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 68px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: auto;
+  }
+
+  .brand__mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: var(--px) solid var(--line);
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
+  }
+
+  .brand__mark svg {
+    width: 24px;
+    height: 24px;
+  }
+
+
+  .site-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 移动端菜单按钮：同样只有图标 */
+  .menu-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: var(--px) solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
+  }
+
+  .menu-btn[aria-expanded='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* 搜索按钮：和主题切换同一规格的 44×44 图标按钮 */
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: var(--px) solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
+    transition:
+      transform 90ms steps(2),
+      box-shadow 90ms steps(2),
+      background-color 120ms linear;
+  }
+
+  .icon-btn:hover {
+    background: var(--surface-2);
+  }
+
+  .icon-btn:active {
+    transform: translate(var(--off-sm), var(--off-sm));
+    box-shadow: 0 0 0 0 var(--shadow);
+  }
+
+  .icon-btn[aria-expanded='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .icon-btn[hidden] {
+    display: none;
+  }
+
+  /* 搜索面板：和 mobile-menu 同一手法，浮在正文之上，开合不改页面高度 */
+  .search-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 60;
+    border-top: var(--px) solid var(--line);
+    border-bottom: var(--px) solid var(--line);
+    background: var(--surface-2);
+    box-shadow: 0 var(--off) 0 0 var(--shadow);
+  }
+
+  .search-panel[hidden] {
+    display: none;
+  }
+
+  .search-panel__inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .search-panel__lens {
+    display: grid;
+    place-items: center;
+    color: var(--ink-faint);
+  }
+
+  .search-panel__input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border: var(--px) solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
+    outline: none;
+  }
+
+  .search-panel__input:focus {
+    border-color: var(--accent);
+  }
+
+  .search-panel__input::placeholder {
+    color: var(--ink-faint);
+  }
+
+  /* 原生清除叉和像素风不搭，用 ESC 按钮代替 */
+  .search-panel__input::-webkit-search-cancel-button,
+  .search-panel__input::-webkit-search-decoration {
+    display: none;
+  }
+
+  .search-panel__count {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+
+  .search-panel__close {
+    flex: none;
+    padding: 5px 8px;
+    border: 1px dashed var(--line-soft);
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+  }
+
+  .search-panel__close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* 浮在内容之上：展开 / 收起不改变页面高度，下面的横幅不会跟着跳 */
+  .mobile-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 60;
+    border-top: var(--px) solid var(--line);
+    border-bottom: var(--px) solid var(--line);
+    background: var(--surface-2);
+    box-shadow: 0 var(--off) 0 0 var(--shadow);
+  }
+
+  .mobile-menu[hidden] {
+    display: none;
+  }
+
+  .mobile-menu__nav {
+    display: grid;
+  }
+
+  .mobile-menu__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 12px clamp(16px, 4vw, 40px);
+    border-bottom: 1px solid var(--line-soft);
+    font-family: var(--font-pixel);
+    font-size: 14px;
+  }
+
+  .mobile-menu__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mobile-menu__link--soon {
+    color: var(--ink-faint);
+  }
+
+  @media (min-width: 720px) {
+    .menu-btn,
+    .mobile-menu {
+      display: none;
+    }
+  }
+</style>

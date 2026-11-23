@@ -1,0 +1,237 @@
+---
+import '@fontsource/fusion-pixel-12px-proportional-sc';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import PixelHeader from '../components/PixelHeader.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import { site } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = site.description } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.nameLatin}`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://example.github.io');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- 首屏之前决定主题，避免白闪 -->
+    <script is:inline>
+      (() => {
+        const key = 'deepblue-theme';
+        let theme = null;
+        try {
+          theme = localStorage.getItem(key);
+        } catch {
+          theme = null;
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050a14" media="(prefers-color-scheme: dark)" />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">跳到正文</a>
+    <PixelHeader />
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap site-footer__inner">
+        <div class="site-footer__brand">
+          <span class="site-footer__name">{site.name}</span>
+          <span class="site-footer__ja" lang="ja">{site.nameJa}</span>
+          <span class="site-footer__latin">{site.nameLatin}</span>
+          <p class="site-footer__tagline">
+            {site.tagline}
+            <span class="site-footer__tagline-ja" lang="ja">{site.taglineJa}</span>
+          </p>
+        </div>
+
+        <ul class="site-footer__links">
+          {
+            site.socials.map((item) => (
+              <li>
+                <a
+                  class="site-footer__icon"
+                  href={item.href}
+                  aria-label={item.label}
+                  title={`${item.label} · ${item.note}`}
+                >
+                  <PixelIcon name={item.icon} size={18} />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="site-footer__meta">
+          <span>© {new Date().getFullYear()} {site.author}</span>
+          <span aria-hidden="true">/</span>
+          <span>Built with Astro · Deployed by GitHub Actions</span>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 100;
+    padding: 10px 16px;
+    border: var(--px) solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-pixel);
+    font-size: 12px;
+  }
+
+  .skip-link:focus-visible {
+    top: 12px;
+  }
+
+  .site-footer {
+    /* 像素画的底边就是画面的下沿：不留缝，直接顶住页脚的 3px 描边 */
+    margin-top: 0;
+    border-top: var(--px) solid var(--line);
+    background: var(--surface);
+  }
+
+  .site-footer__inner {
+    display: grid;
+    gap: 20px;
+    padding-block: 32px 40px;
+  }
+
+  .site-footer__brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .site-footer__name {
+    font-family: var(--font-pixel);
+    font-size: 24px;
+  }
+
+  .site-footer__ja {
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--ink-soft);
+    padding-left: 10px;
+    border-left: 1px solid var(--line-soft);
+  }
+
+  .site-footer__latin {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    color: var(--ink-faint);
+  }
+
+  .site-footer__tagline {
+    flex-basis: 100%;
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+
+  .site-footer__tagline-ja {
+    margin-left: 10px;
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--ink-faint);
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    font-size: 14px;
+  }
+
+  .site-footer__links li {
+    display: inline-flex;
+  }
+
+  .site-footer__icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: var(--px) solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
+    transition:
+      transform 90ms steps(2),
+      box-shadow 90ms steps(2);
+  }
+
+  .site-footer__icon:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--off) var(--off) 0 0 var(--shadow);
+  }
+
+  .site-footer__icon:active {
+    transform: translate(var(--off-sm), var(--off-sm));
+    box-shadow: 0 0 0 0 var(--shadow);
+  }
+
+  .site-footer__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--ink-faint);
+    border-top: 1px dashed var(--line-soft);
+    padding-top: 16px;
+  }
+
+  @media (min-width: 860px) {
+    .site-footer__inner {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+
+    .site-footer__meta {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

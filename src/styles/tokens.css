@@ -1,0 +1,79 @@
+/* ==========================================================================
+   设计 token —— 像素立体 / 深蓝孤岛
+   亮色：白纸般的陈列柜；暗色：深蓝深海。所有颜色只在这里定义。
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* 底色与表面 */
+  --bg: #f4f6fb;
+  --bg-band: #e9eef8;
+  --surface: #ffffff;
+  --surface-2: #edf1f9;
+
+  /* 文字 */
+  --ink: #0b1220;
+  --ink-soft: #46566f;
+  --ink-faint: #5a6a82;
+
+  /* 描边 */
+  --line: #0b1220;
+  --line-soft: #c9d3e6;
+
+  /* 强调色（蓝调） */
+  --accent: #2a5bd7;
+  --accent-2: #6f96ff;
+  --accent-ink: #ffffff;
+  --warm: #d9691f;
+
+  /* 硬阴影（零模糊） */
+  --shadow: #c9d3e6;
+  --shadow-ink: #0b1220;
+
+  /* 像素网格纹理 */
+  --grid: rgb(11 18 32 / 5.5%);
+
+  /* 像素节奏 */
+  --px: 3px; /* 描边宽度 */
+  --off: 6px; /* 硬阴影偏移 */
+  --off-sm: 4px;
+  --notch: 6px; /* 切角步长 */
+  --unit: 12px; /* 像素字体的字号基数 */
+
+  /* 字体：像素字体只用于标题与 UI，正文用系统无衬线保证长文可读 */
+  --font-pixel: 'Fusion Pixel 12px Proportional SC', 'Noto Sans SC', ui-sans-serif, system-ui,
+    sans-serif;
+  --font-body: ui-sans-serif, system-ui, -apple-system, 'Noto Sans SC', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --wrap: 1120px;
+  --radius: 0px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #050a14;
+  --bg-band: #0a1424;
+  --surface: #0a1424;
+  --surface-2: #101e36;
+
+  --ink: #e8eefb;
+  --ink-soft: #9fb0cc;
+  --ink-faint: #8294b0;
+
+  --line: #22344f;
+  --line-soft: #1e2f4c;
+
+  --accent: #6f96ff;
+  --accent-2: #a8c2ff;
+  --accent-ink: #050a14;
+  --warm: #ffb86b;
+
+  --shadow: #000814;
+  --shadow-ink: #000814;
+
+  --grid: rgb(232 238 251 / 4.5%);
+}
