@@ -1,0 +1,595 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BrandWordmark from '../../components/BrandWordmark.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft);
+  const sorted = posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  return sorted.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prev: sorted[index + 1] ?? null, // 更早一篇
+      next: sorted[index - 1] ?? null, // 更新一篇
+    },
+  }));
+}
+
+const { post, prev, next } = Astro.props;
+const { Content } = await render(post);
+
+const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const dateStr = dateFormat.format(post.data.pubDate);
+
+/** 内容丰富度：正文字数（去 frontmatter / 代码块标点后按 CJK+单词估算）与阅读时长 */
+const bodyText = (post.body ?? '').replace(/```[\s\S]*?```/g, ' ').replace(/\s+/g, '');
+const charCount = bodyText.length;
+const readMin = Math.max(1, Math.round(charCount / 400));
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <article class="post">
+    <div class="wrap">
+      <nav class="crumb" aria-label="面包屑">
+        <a href="/#posts">首页</a> <span aria-hidden="true">/</span> {post.id}
+      </nav>
+
+      <h1 class="post__title">{post.data.title}</h1>
+      <p class="post__meta">
+        <span>{dateStr}</span>
+        <span class="post__dot" aria-hidden="true">·</span>
+        <span>约 {charCount.toLocaleString()} 字</span>
+        <span class="post__dot" aria-hidden="true">·</span>
+        <span>{readMin} min</span>
+        <span class="post__dot" aria-hidden="true">·</span>
+        <span>{post.data.tags.join(' · ') || '未分类'}</span>
+      </p>
+      <div class="post__rule" role="separator"></div>
+
+      <div class="post__cols">
+        <div class="prose">
+          <Content />
+        </div>
+        <aside class="toc" aria-label="目录">
+          <p class="toc__label">目录</p>
+          <ul class="toc__list" id="toc-list"></ul>
+        </aside>
+      </div>
+
+      <footer class="post__sig">
+        <BrandWordmark />
+        <span class="post__sig-note">© {post.data.pubDate.getFullYear()}</span>
+        <span class="post__sig-fin">FIN · {dateStr}</span>
+      </footer>
+
+      <nav class="post__nav" aria-label="上下篇">
+        <div class="post__nav-card">
+          {
+            prev && (
+              <>
+                <p class="post__nav-dir">← PREV</p>
+                <a class="post__nav-link" href={`/posts/${prev.id}`}>{prev.data.title}</a>
+              </>
+            )
+          }
+        </div>
+        <div class="post__nav-card post__nav-card--next">
+          {
+            next && (
+              <>
+                <p class="post__nav-dir">NEXT →</p>
+                <a class="post__nav-link" href={`/posts/${next.id}`}>{next.data.title}</a>
+              </>
+            )
+          }
+        </div>
+      </nav>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .post {
+    padding-block: 40px 64px;
+  }
+
+  .wrap {
+    max-width: 880px; /* 720 正文 + 目录两栏的余量 */
+    margin: 0 auto;
+    padding-inline: 24px;
+  }
+
+  .crumb {
+    margin-bottom: 24px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+  }
+
+  .crumb a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-soft);
+  }
+
+  .crumb a:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+
+  .post__title {
+    font-size: clamp(24px, 5vw, 30px);
+    line-height: 1.4;
+  }
+
+  .post__meta {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    flex-wrap: wrap;
+  }
+
+  .post__dot {
+    opacity: 0.5;
+  }
+
+  /* 文头分隔：一根实线粗条，全页唯一 */
+  .post__rule {
+    height: 3px;
+    margin-top: 24px;
+    background: var(--ink);
+  }
+
+  /* ================= Markdown 正文排版 ================= */
+
+  .prose {
+    margin-top: 32px;
+    font-size: 15px;
+    line-height: 2.1;
+    color: var(--ink-soft);
+  }
+
+  .prose :global(p) {
+    margin: 0 0 18px;
+  }
+
+  .prose :global(strong) {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .prose :global(h2),
+  .prose :global(h3),
+  .prose :global(h4) {
+    margin: 44px 0 16px;
+    font-size: 20px;
+    color: var(--ink);
+  }
+
+  /* h3 前缀：8px 像素点，用强调蓝 —— 全页唯二的小装饰之一 */
+  .prose :global(h2)::before,
+  .prose :global(h3)::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 12px;
+    background: var(--accent);
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin: 0 0 18px;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .prose :global(li) {
+    position: relative;
+    margin: 10px 0;
+    padding-left: 20px;
+  }
+
+  .prose :global(li)::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.75em;
+    width: 8px;
+    height: 8px;
+    background: var(--line-soft);
+  }
+
+  .prose :global(ol) {
+    counter-reset: prose-ol;
+  }
+
+  .prose :global(ol li)::before {
+    counter-increment: prose-ol;
+    content: counter(prose-ol);
+    width: auto;
+    height: auto;
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+
+  /* 行内代码：浅色牌 */
+  .prose :global(code) {
+    padding: 2px 6px;
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  /* 代码块：墨底卡 + 硬投影，无标题栏 */
+  .prose :global(pre) {
+    margin: 0;
+    padding: 18px;
+    background: none;
+    border: none;
+    box-shadow: none;
+    overflow-x: auto;
+  }
+
+  /* Mermaid 图容器：无卡片无投影，居中 */
+  .prose :global(.mermaid-figure) {
+    margin: 24px 0;
+    text-align: center;
+  }
+
+  .prose :global(.mermaid-figure svg) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* pre 的复制容器：承接原 pre 的卡片样式 */
+  .prose :global(.copy-host) {
+    position: relative;
+    margin: 22px 0;
+    border: var(--px) solid var(--ink);
+    background: var(--ink);
+    box-shadow: 6px 6px 0 0 var(--shadow);
+  }
+
+  .prose :global(.copy-btn) {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 2px 8px;
+    border: 1px solid #3a4a75;
+    background: #1c2a52;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: #8fa3c8;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 120ms steps(2, end);
+  }
+
+  .prose :global(.copy-host:hover .copy-btn),
+  .prose :global(.copy-btn:focus-visible) {
+    opacity: 1;
+  }
+
+  .prose :global(pre code) {
+    padding: 0;
+    background: none;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #c7d6f9;
+  }
+
+  /* 引用：3px 强调蓝左线，正文里唯一的颜色段落 */
+  .prose :global(blockquote) {
+    margin: 22px 0;
+    padding: 4px 0 4px 20px;
+    border-left: 3px solid var(--accent);
+    color: var(--ink);
+  }
+
+  .prose :global(blockquote p) {
+    margin: 0;
+  }
+
+  .prose :global(img) {
+    margin: 22px 0;
+    border: var(--px) solid var(--line);
+  }
+
+  .prose :global(hr) {
+    margin: 32px 0;
+    border: none;
+    height: 3px;
+    background: var(--line);
+  }
+
+  .prose :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-soft);
+  }
+
+  .prose :global(a:hover) {
+    text-decoration-color: var(--accent);
+  }
+
+  .prose :global(table) {
+    margin: 22px 0;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    text-align: left;
+  }
+
+  .prose :global(th) {
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  /* 正文 + 目录两栏；窄屏目录自动落到正文后面 */
+  .post__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 32px;
+  }
+
+  @media (min-width: 1080px) {
+    .post__cols {
+      grid-template-columns: minmax(0, 1fr) 180px;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 96px;
+    }
+  }
+
+  .toc {
+    display: none;
+    font-family: var(--font-mono);
+  }
+
+  @media (min-width: 1080px) {
+    .toc {
+      display: block;
+      padding-top: 4px;
+    }
+  }
+
+  .toc__label {
+    margin-bottom: 12px;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-faint);
+  }
+
+  .toc__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toc__list :global(li) {
+    margin: 0;
+    padding: 0;
+  }
+
+  .toc__list :global(li)::before {
+    content: none;
+  }
+
+  .toc__list :global(a) {
+    display: block;
+    padding: 5px 0;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    line-height: 1.6;
+    color: var(--ink-faint);
+    text-decoration: none;
+    border-left: 2px solid var(--line);
+    padding-left: 12px;
+  }
+
+  .toc__list :global(a.lv3) {
+    padding-left: 24px;
+  }
+
+  .toc__list :global(a:hover),
+  .toc__list :global(a.is-active) {
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  /* ================= 落款 ================= */
+
+  .post__sig {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 44px;
+    padding-top: 24px;
+    border-top: var(--px) solid var(--ink);
+  }
+
+  .post__sig :global(svg) {
+    height: 16px;
+    width: auto;
+  }
+
+  .post__sig-note {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+  }
+
+  .post__sig-fin {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+
+  /* ================= 上下篇：纯文字 + 留白 ================= */
+
+  .post__nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-top: 44px;
+    padding-top: 24px;
+    border-top: var(--px) solid var(--ink);
+  }
+
+  .post__nav-dir {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--ink-faint);
+  }
+
+  .post__nav-card--next {
+    text-align: right;
+  }
+
+  .post__nav-link {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .post__nav-link:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 560px) {
+    .wrap {
+      padding-inline: 18px;
+    }
+
+    .post__nav {
+      gap: 24px;
+    }
+  }
+</style>
+
+<script>
+  // 目录：从正文 h2/h3 提取，加锚点 id，滚动时高亮当前小节
+  const headings = Array.from(document.querySelectorAll<HTMLHeadingElement>('.prose h2, .prose h3'));
+  const tocList = document.getElementById('toc-list');
+
+  if (headings.length && tocList) {
+    headings.forEach((h, i) => {
+      h.id = h.id || `sec-${i}`;
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `#${h.id}`;
+      a.textContent = h.textContent ?? '';
+      if (h.tagName === 'H3') a.className = 'lv3';
+      li.appendChild(a);
+      tocList.appendChild(li);
+    });
+
+    const links = Array.from(tocList.querySelectorAll('a'));
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          links.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${entry.target.id}`));
+        }
+      },
+      { rootMargin: '-10% 0px -80% 0px' },
+    );
+    headings.forEach((h) => spy.observe(h));
+  }
+
+  // Mermaid 图：把 ```mermaid 代码块渲染成 SVG，随明暗主题换配色
+  const mermaidBlocks = Array.from(
+    document.querySelectorAll('pre[data-language="mermaid"] code'),
+  );
+  if (mermaidBlocks.length) {
+    const { default: mermaid } = await import('mermaid');
+    const isDark = document.documentElement.dataset.theme !== 'light';
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: isDark ? 'dark' : 'default',
+      themeVariables: {
+        // 站点像素风：硬边框、方正字体、暗底蓝字
+        fontFamily: 'var(--font-mono), monospace',
+        darkMode: isDark,
+        ...(isDark
+          ? { background: '#111830', primaryColor: '#1c2a52', primaryTextColor: '#dfe8ff', primaryBorderColor: '#8fa9ee', lineColor: '#5b6f9e' }
+          : { background: '#f4f4ef', primaryColor: '#dfe8ff', primaryTextColor: '#0b1220', primaryBorderColor: '#0b1220', lineColor: '#2a3b5e' }),
+      },
+    });
+    for (const block of mermaidBlocks) {
+      const pre = block.closest('pre');
+      if (!pre) continue;
+      try {
+        const { svg } = await mermaid.render(`mmd-${Math.random().toString(36).slice(2)}`, block.textContent ?? '');
+        const holder = document.createElement('div');
+        holder.className = 'mermaid-figure';
+        holder.innerHTML = svg;
+        pre.replaceWith(holder);
+      } catch (err) {
+        console.error('mermaid render failed', err);
+      }
+    }
+  }
+
+  // 代码块可复制：给每个 pre 包一层相对定位容器，右上角挂一个像素复制按钮
+  document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+    const host = document.createElement('div');
+    host.className = 'copy-host';
+    pre.replaceWith(host);
+    host.appendChild(pre);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = 'COPY';
+    btn.setAttribute('aria-label', '复制代码');
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText);
+        btn.textContent = 'OK ✓';
+      } catch {
+        btn.textContent = 'FAIL';
+      }
+      setTimeout(() => {
+        btn.textContent = 'COPY';
+      }, 1200);
+    });
+    host.appendChild(btn);
+  });
+</script>

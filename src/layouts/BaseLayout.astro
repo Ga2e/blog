@@ -12,7 +12,9 @@ interface Props {
 }
 
 const { title, description = site.description } = Astro.props;
-const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.nameLatin}`;
+/** 浏览器标签上就是 Ga2e's Blog；将来子页面在前面加自己的标题 */
+const SITE_TITLE = "Ga2e's Blog";
+const pageTitle = title ? `${title} · ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://example.github.io');
 ---
 
@@ -65,15 +67,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://example.git
 
     <footer class="site-footer">
       <div class="wrap site-footer__inner">
-        <div class="site-footer__brand">
-          <span class="site-footer__name">{site.name}</span>
-          <span class="site-footer__ja" lang="ja">{site.nameJa}</span>
-          <span class="site-footer__latin">{site.nameLatin}</span>
-          <p class="site-footer__tagline">
-            {site.tagline}
-            <span class="site-footer__tagline-ja" lang="ja">{site.taglineJa}</span>
-          </p>
-        </div>
 
         <ul class="site-footer__links">
           {
@@ -131,50 +124,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://example.git
     display: grid;
     gap: 20px;
     padding-block: 32px 40px;
-  }
-
-  .site-footer__brand {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .site-footer__name {
-    font-family: var(--font-pixel);
-    font-size: 24px;
-  }
-
-  .site-footer__ja {
-    font-family: var(--font-pixel);
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: var(--ink-soft);
-    padding-left: 10px;
-    border-left: 1px solid var(--line-soft);
-  }
-
-  .site-footer__latin {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.24em;
-    color: var(--ink-faint);
-  }
-
-  .site-footer__tagline {
-    flex-basis: 100%;
-    margin-top: 6px;
-    font-size: 14px;
-    line-height: 1.75;
-    color: var(--ink-soft);
-  }
-
-  .site-footer__tagline-ja {
-    margin-left: 10px;
-    font-family: var(--font-pixel);
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: var(--ink-faint);
   }
 
   .site-footer__links {

@@ -8,13 +8,6 @@ import { site } from '../data/site';
 <header class="site-header">
   <div class="wrap site-header__inner">
     <a class="brand" href="/" aria-label={`Ga2e · ${site.name} 首页`}>
-      <span class="brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
-          <path
-            d="M1 1h10v2H1zM1 3h2v6H1zM6 6h5v2H6zM9 8h2v1H9zM1 9h10v2H1zM8 4h1v1H8z"
-          ></path>
-        </svg>
-      </span>
       <BrandWordmark />
     </a>
 
@@ -28,7 +21,7 @@ import { site } from '../data/site';
         title="搜索"
         data-search-btn
       >
-        <PixelIcon name="search" size={18} />
+        <PixelIcon name="search" size={24} />
       </button>
 
       <ThemeToggle client:load />
@@ -41,7 +34,7 @@ import { site } from '../data/site';
         aria-label="菜单"
         data-menu-btn
       >
-        <PixelIcon name="menu" size={18} />
+        <PixelIcon name="menu" size={24} />
       </button>
     </div>
   </div>
@@ -275,57 +268,39 @@ import { site } from '../data/site';
   }
 
 
+  /* 一整排裸图标：没有边框、底板、投影，只保留 44×44 的点击区 */
   .site-header__actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 2px;
   }
 
-  /* 移动端菜单按钮：同样只有图标 */
+  .icon-btn,
   .menu-btn {
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
-    border: var(--px) solid var(--line);
-    background: var(--surface);
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--ink);
-    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
+    transition: color 120ms linear;
   }
 
+  .icon-btn:hover,
+  .menu-btn:hover {
+    color: var(--accent);
+  }
+
+  .icon-btn:active,
+  .menu-btn:active {
+    color: var(--accent-2);
+  }
+
+  .icon-btn[aria-expanded='true'],
   .menu-btn[aria-expanded='true'] {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  /* 搜索按钮：和主题切换同一规格的 44×44 图标按钮 */
-  .icon-btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: var(--px) solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
-    transition:
-      transform 90ms steps(2),
-      box-shadow 90ms steps(2),
-      background-color 120ms linear;
-  }
-
-  .icon-btn:hover {
-    background: var(--surface-2);
-  }
-
-  .icon-btn:active {
-    transform: translate(var(--off-sm), var(--off-sm));
-    box-shadow: 0 0 0 0 var(--shadow);
-  }
-
-  .icon-btn[aria-expanded='true'] {
-    background: var(--accent);
-    color: var(--accent-ink);
+    color: var(--accent);
   }
 
   .icon-btn[hidden] {

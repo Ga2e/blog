@@ -3,7 +3,6 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PixelBanner from '../components/PixelBanner.tsx';
 import PixelTerrain from '../components/PixelTerrain.tsx';
-import { site } from '../data/site';
 
 const posts = (await getCollection('posts', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -37,7 +36,6 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
           <p class="eyebrow" lang="ja">最新の記事</p>
           <h2 class="section__title">最新文章</h2>
         </div>
-        <span class="section__soon">详情页 · Phase 2</span>
       </header>
 
       <div class="layout">
@@ -50,36 +48,36 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
               class="post-row reveal"
               data-search={`${post.data.title} ${post.data.description} ${post.data.tags.join(' ')} ${dateFormat.format(post.data.pubDate)}`.toLowerCase()}
             >
-              <span class="post-row__index" aria-hidden="true">
-                {String(index + 1).padStart(3, '0')}
-              </span>
-
               <div class="post-row__body">
-                <div class="post-row__meta">
+                <div class="post-row__head">
+                  <h3 class="post-row__title">
+                    <a class="post-row__link" href={`/posts/${post.id}`}>{post.data.title}</a>
+                  </h3>
                   <time class="post-row__date" datetime={post.data.pubDate.toISOString()}>
                     {dateFormat.format(post.data.pubDate)}
                   </time>
+                </div>
+                <div class="post-row__foot">
+                  <p class="post-row__desc">{post.data.description}</p>
                   <span class="post-row__tags">
                     {post.data.tags.map((tag) => (
                       <span class="tag">{tag}</span>
                     ))}
                   </span>
                 </div>
-
-                <h3 class="post-row__title">{post.data.title}</h3>
-                <p class="post-row__desc">{post.data.description}</p>
               </div>
             </li>
           ))
         }
 
         <li class="post-row post-row--soon reveal">
-          <span class="post-row__index post-row__index--plus" aria-hidden="true">
-            +
-          </span>
           <div class="post-row__body">
-            <h3 class="post-row__title post-row__title--soon">这一篇还没写完</h3>
-            <p class="post-row__desc">写文章会用 Phase 3 的编辑器，不用背 Markdown 语法。</p>
+            <div class="post-row__head">
+              <h3 class="post-row__title post-row__title--soon">这一篇还没写完</h3>
+            </div>
+            <div class="post-row__foot">
+              <p class="post-row__desc">写文章会用 Phase 3 的编辑器，不用背 Markdown 语法。</p>
+            </div>
           </div>
         </li>
         <li class="post-list__empty" data-search-empty hidden>
@@ -89,19 +87,6 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
       </div>
 
       <aside class="sidebar" aria-label="侧边栏">
-        <div class="side-card">
-          <span class="side-card__mark" aria-hidden="true">
-            <svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
-              <path
-                d="M1 1h10v2H1zM1 3h2v6H1zM6 6h5v2H6zM9 8h2v1H9zM1 9h10v2H1zM8 4h1v1H8z"
-              ></path>
-            </svg>
-          </span>
-          <p class="side-card__name">Ga2e</p>
-          <p class="side-card__ja" lang="ja">{site.taglineJa}</p>
-          <p class="side-card__bio">{site.tagline}</p>
-        </div>
-
         <div class="side-card">
           <p class="side-card__label" lang="ja">タグ</p>
           <ul class="side-tags">
@@ -159,15 +144,6 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
     letter-spacing: 0.04em;
   }
 
-  .section__soon {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    color: var(--ink-faint);
-    border: 1px dashed var(--line-soft);
-    padding: 4px 8px;
-  }
-
   /* ---------- 竖向文章列表：每一行是一块有厚度的板 ---------- */
 
   .post-list {
@@ -195,10 +171,8 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
 
   .post-row {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    gap: 14px;
-    align-items: start;
-    padding: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 18px 16px 22px;
     border: var(--px) solid var(--line);
     background: var(--surface);
     /* 右侧/下方 4px 硬投影 + 内底 4px 暗边 = 一块实心板的厚度 */
@@ -217,35 +191,44 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
       inset 0 -4px 0 0 var(--surface-2);
   }
 
-  .post-row__index {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: var(--px) solid var(--line);
-    background: var(--surface-2);
-    box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
-    font-family: var(--font-pixel);
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: var(--ink-soft);
-  }
-
-  .post-row__index--plus {
-    font-size: 18px;
-    line-height: 1;
-    color: var(--accent);
-  }
-
   .post-row__body {
     display: grid;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
   }
 
-  .post-row__meta {
+  /* 头行：标题 + 实线分隔 + 日期 */
+  .post-row__head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: var(--px) solid var(--line);
+    transition: border-color 120ms steps(2, end);
+  }
+
+  .post-row:hover .post-row__head {
+    border-bottom-color: var(--accent);
+  }
+
+  .post-row__link {
+    color: inherit;
+  }
+
+  .post-row:hover .post-row__link {
+    color: var(--accent);
+  }
+
+  .post-row__title {
+    font-size: 24px;
+    line-height: 1.25;
+    min-width: 0;
+  }
+
+  /* 尾行：摘要 + 标签 */
+  .post-row__foot {
+    display: flex;
+    align-items: baseline;
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
@@ -256,17 +239,15 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
     font-size: 10px;
     letter-spacing: 0.14em;
     color: var(--ink-faint);
+    white-space: nowrap;
+    margin-left: auto;
   }
 
   .post-row__tags {
     display: inline-flex;
     gap: 6px;
     flex-wrap: wrap;
-  }
-
-  .post-row__title {
-    font-size: 24px;
-    line-height: 1.25;
+    flex: none;
   }
 
   .post-row__title--soon {
@@ -343,44 +324,6 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
     box-shadow: var(--off-sm) var(--off-sm) 0 0 var(--shadow);
   }
 
-  .side-card__mark {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: var(--px) solid var(--line);
-    background: var(--accent);
-    color: var(--accent-ink);
-    box-shadow: 2px 2px 0 0 var(--shadow);
-  }
-
-  .side-card__mark svg {
-    width: 24px;
-    height: 24px;
-  }
-
-  .side-card__name {
-    margin-top: 10px;
-    font-family: var(--font-pixel);
-    font-size: 24px;
-    line-height: 1.2;
-  }
-
-  .side-card__ja {
-    margin-top: 2px;
-    font-family: var(--font-pixel);
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: var(--ink-faint);
-  }
-
-  .side-card__bio {
-    margin-top: 8px;
-    font-size: 13px;
-    line-height: 1.7;
-    color: var(--ink-soft);
-  }
-
   .side-card__label {
     margin-bottom: 10px;
     font-family: var(--font-pixel);
@@ -425,20 +368,7 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
 
   @media (max-width: 560px) {
     .post-row {
-      grid-template-columns: 28px minmax(0, 1fr);
-      gap: 10px;
-      padding: 12px;
-    }
-
-    .post-row__index {
-      width: 28px;
-      height: 28px;
-      font-size: 10px;
-      box-shadow: 2px 2px 0 0 var(--shadow);
-    }
-
-    .post-row__index--plus {
-      font-size: 14px;
+      padding: 14px 14px 14px 18px;
     }
 
     .post-row__title {

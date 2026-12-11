@@ -17,6 +17,12 @@ export default defineConfig({
   // 截图/验收时不显示开发工具条
   devToolbar: { enabled: false },
 
+  // 监听所有网卡，局域网/容器外可访问
+  server: {
+    host: '0.0.0.0',
+    port: 4321,
+  },
+
   build: {
     inlineStylesheets: 'auto',
   },

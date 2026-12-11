@@ -1,102 +1,116 @@
 ---
 /**
- * 像素字标「Ga2e」。
- * 字形不是等线体，是按字手工排的：四条横画收在同一根基线上，
- * **基线一律向右多出一格（出锋）**，四个字共用这一条装饰，
- * 其余笔画保持 1 格宽、转角切一格 —— 硬边像素，但不是方头方脑。
+ * 像素字标 logo「Ga2e」——定稿 G4 款。
+ * 按字手工排的像素块字，四个字各占一组矩形，字距 2 格：
  *
- *   G    方肩；右竖在中段留一格开口（G 的豁口），内杠接进右竖
- *   a    双层 a：上面的碗只到下中横，下面的碗在基线向右出锋
- *   '2'  折线腰（4→3→2→1 步进），底横满宽收尾
+ *   G    方肩；右竖在中段留开口（G 的豁口），内杠接进右竖
+ *   a    双层 a：上面的碗到下中横，下面的碗在基线向右出锋
+ *   '2'  折线腰（4→3→2→1 步进），底横满宽收尾 —— 主题强调色的点亮位
  *   e    上碗闭合、中横贯通整字，下碗在基线向右出锋
  *
- * 再加两层明暗，仍然全部落在像素网格上、不用渐变：
- * 1. **笔画的上下明暗**：同一个字里上排最亮、越往下越暗（像被上方的光切出来）；
- * 2. **逐字变暗**：G → a → 2 → e 依次压低，像四个字往深处的黑暗里退。
+ * 明暗规则（落在像素网格上，不用渐变）：
+ * - 暗色主题：逐字退进暗处，G → a → 2 → e 依次压低；
+ * - 亮色主题：反转为逐字点亮，"2" 用强调蓝点亮；
+ * - 尾部一块橙色光标：签名的「正在写」收笔。
  *
- * 字形写成 ASCII，构建时把每行连续格并成矩形；一个字一条 path per 行，行间用不同不透明度。
+ * 每个字一条 <g>，格并成矩形 rect，颜色全部走 CSS 变量、由 tokens.css 双主题驱动。
  */
-const GLYPHS: Record<string, string[]> = {
-  G: ['.####.', '#...#.', '#.....', '#..###', '#...#.', '#...#.', '######'],
-  a: ['......', '......', '.###..', '....#.', '.####.', '#...#.', '.#####'],
-  '2': ['.####.', '#...#.', '....#.', '...#..', '..#...', '.#....', '######'],
-  e: ['......', '......', '.####.', '#...#.', '#####.', '#.....', '.#####'],
-};
 
-const WORD = 'Ga2e';
-/** 字距 2 格：出锋要往右占掉一格，剩下的空格才不至于把字粘住 */
-const GAP = 2;
-/** 每一排的亮度：上亮下暗 */
-const ROW_TONES = [1, 0.95, 0.87, 0.78, 0.68, 0.58, 0.48];
-/** 每个字的亮度：逐字退进暗处 */
-const LETTER_TONES = [1, 0.95, 0.9, 0.85];
-
-const chars = [...WORD];
-const cols = chars.reduce((n, ch) => n + GLYPHS[ch][0].length + GAP, -GAP);
-const rows = 7;
-
-/** 把一个字形拆成「每行一条 path」 */
-function rowsOf(glyph: string[], offsetX: number): Array<{ y: number; d: string }> {
-  const out: Array<{ y: number; d: string }> = [];
-  glyph.forEach((row, y) => {
-    const runs: string[] = [];
-    let x = 0;
-    while (x < row.length) {
-      if (row[x] !== '#') {
-        x += 1;
-        continue;
-      }
-      let width = 0;
-      while (x + width < row.length && row[x + width] === '#') width += 1;
-      runs.push(`M${offsetX + x} ${y}h${width}v1H${offsetX + x}z`);
-      x += width;
-    }
-    if (runs.length) out.push({ y, d: runs.join('') });
-  });
-  return out;
+interface LetterRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
-const letters = chars.map((ch, index) => {
-  const glyph = GLYPHS[ch];
-  const offsetX = index * (glyph[0].length + GAP);
-  return {
-    tone: LETTER_TONES[index],
-    rows: rowsOf(glyph, offsetX).map((row) => ({
-      d: row.d,
-      opacity: Number((LETTER_TONES[index] * ROW_TONES[row.y]).toFixed(2)),
-    })),
-  };
-});
+/** 单位 = 1 像素格；字母宽 30/30/26/32 格，起点 x = 0 / 40 / 80 / 116 */
+const LETTERS: LetterRect[][] = [
+  // G —— 方肩 + 豁口 + 内杠
+  [
+    { x: 0, y: 0, w: 30, h: 8 },
+    { x: 0, y: 0, w: 10, h: 40 },
+    { x: 20, y: 8, w: 10, h: 14 },
+    { x: 10, y: 22, w: 20, h: 8 },
+    { x: 0, y: 32, w: 30, h: 8 },
+  ],
+  // a —— 双层碗 + 基线出锋
+  [
+    { x: 0, y: 8, w: 20, h: 8 },
+    { x: 16, y: 8, w: 10, h: 32 },
+    { x: 0, y: 24, w: 26, h: 8 },
+    { x: 0, y: 32, w: 30, h: 8 },
+  ],
+  // 2 —— 折线腰 + 满宽底横
+  [
+    { x: 0, y: 0, w: 26, h: 8 },
+    { x: 16, y: 8, w: 10, h: 8 },
+    { x: 10, y: 16, w: 10, h: 8 },
+    { x: 4, y: 24, w: 10, h: 8 },
+    { x: 0, y: 32, w: 26, h: 8 },
+  ],
+  // e —— 闭碗 + 贯通中横 + 出锋
+  [
+    { x: 0, y: 8, w: 26, h: 8 },
+    { x: 0, y: 24, w: 22, h: 8 },
+    { x: 0, y: 32, w: 30, h: 8 },
+    { x: 24, y: 8, w: 8, h: 24 },
+  ],
+];
+
+const LETTER_OFFSETS = [0, 40, 80, 116];
+/** 尾部光标：空 1 格 + 10 格宽 */
+const CURSOR = { x: 168, y: 24, w: 10, h: 16 };
+const COLS = 178;
+const ROWS = 40;
 ---
 
 <svg
   class="wordmark"
-  viewBox={`0 0 ${cols} ${rows}`}
+  viewBox={`0 0 ${COLS} ${ROWS}`}
   shape-rendering="crispEdges"
-  fill="currentColor"
   role="img"
-  aria-label={WORD}
+  aria-label="Ga2e"
 >
   {
-    letters.map((letter) => (
-      <g>
-        {letter.rows.map((row) => (
-          <path d={row.d} opacity={row.opacity}></path>
+    LETTERS.map((rects, index) => (
+      <g class={`letter letter--${index + 1}`}>
+        {rects.map((r) => (
+          <rect x={LETTER_OFFSETS[index] + r.x} y={r.y} width={r.w} height={r.h} />
         ))}
       </g>
     ))
   }
+  <rect class="cursor" x={CURSOR.x} y={CURSOR.y} width={CURSOR.w} height={CURSOR.h} />
 </svg>
 
 <style>
   .wordmark {
     display: block;
-    height: 21px; /* 3px 一格，正好落在像素网格上 */
+    height: 21px; /* 3px 一格的 7 倍，正好落在像素网格上 */
     width: auto;
   }
 
-  /* 窄屏（≤380px）：降成 2px 一格，仍然是整数倍、不糊；
-     不然 90px 的字标 + 三个 44px 按钮会把 320px 的顶栏挤到换行 */
+  /* 暗色主题：逐字退进暗处（G 最亮，e 最暗） */
+  .letter--1 {
+    fill: var(--wordmark-1);
+  }
+  .letter--2 {
+    fill: var(--wordmark-2);
+  }
+  .letter--3 {
+    fill: var(--wordmark-3);
+  }
+  .letter--4 {
+    fill: var(--wordmark-4);
+  }
+
+  .cursor {
+    fill: var(--warm);
+  }
+
+  /* 亮色主题：反转为逐字点亮，"2" 用强调蓝（变量定义在 global.css，双主题统一管理） */
+
+  /* 窄屏（≤380px）：降成 2px 一格，仍然是整数倍、不糊 */
   @media (max-width: 380px) {
     .wordmark {
       height: 14px;
